@@ -82,10 +82,6 @@ class Address:
             country = 'CH'
         if country.lower() in ['fürstentum liechtenstein']:
             country = 'LI'
-        try:
-            return countries.get(country).alpha2
-        except KeyError:
-            raise ValueError("The country code '%s' is not valid" % country)
 
     @staticmethod
     def _split_lines(lines, max_chars):
