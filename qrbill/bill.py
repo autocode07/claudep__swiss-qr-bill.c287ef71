@@ -356,12 +356,8 @@ class QRBill:
         return "\r\n".join([str(v) for v in values])
 
     def qr_image(self):
-        factory = qrcode.image.svg.SvgPathImage
-        return qrcode.make(
-            self.qr_data(),
-            image_factory=factory,
-            error_correction=qrcode.constants.ERROR_CORRECT_M,
-        )
+        """TODO: Implement this function"""
+        pass
 
     def draw_swiss_cross(self, dwg, grp, qr_width):
         group = grp.add(dwg.g(id="swiss-cross"))
