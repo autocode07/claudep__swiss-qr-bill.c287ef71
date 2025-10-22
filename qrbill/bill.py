@@ -136,7 +136,7 @@ class CombinedAddress(Address):
         return self._split_lines([self.name, self.line1, self.line2], max_chars)
 
 
-class StructuredAddress(Address):
+class StructuredAddress():
     """
     Structured address
     (name, street, house_num, pcode, city, country)
