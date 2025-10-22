@@ -411,33 +411,6 @@ class QRBill:
     def label(self, txt):
         return txt if self.language == 'en' else LABELS[txt][self.language]
 
-    def as_svg(self, file_out, full_page=False):
-        """
-        Format as SVG and write the result to file_out.
-        file_out can be a str, a pathlib.Path or a file-like object open in text
-        mode.
-        """
-        if full_page:
-            dwg = svgwrite.Drawing(
-                size=A4,
-                viewBox=('0 0 %f %f' % (mm(A4[0]), mm(A4[1]))),
-            )
-        else:
-            dwg = svgwrite.Drawing(
-                size=(A4[0], BILL_HEIGHT),  # A4 width, A6 height.
-                viewBox=('0 0 %f %f' % (mm(A4[0]), mm(BILL_HEIGHT))),
-            )
-        dwg.add(dwg.rect(insert=(0, 0), size=('100%', '100%'), fill='white'))  # Force white background
-
-        bill_group = self.draw_bill(dwg)
-        if full_page:
-            self.transform_to_full_page(dwg, bill_group)
-
-        if isinstance(file_out, (str, Path)):
-            dwg.saveas(file_out)
-        else:
-            dwg.write(file_out)
-
     def transform_to_full_page(self, dwg, bill):
         """Renders to a A4 page, adding bill in a group element.
 
