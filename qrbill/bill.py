@@ -77,9 +77,6 @@ class Address:
     @staticmethod
     def parse_country(country):
         country = (country or '').strip()
-        # allow users to write the country as if used in an address in the local language
-        if not country or country.lower() in ['schweiz', 'suisse', 'svizzera', 'svizra']:
-            country = 'CH'
         if country.lower() in ['fürstentum liechtenstein']:
             country = 'LI'
         try:
