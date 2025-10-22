@@ -198,10 +198,10 @@ class QRBill:
     head_font_info = {'font_size': 8, 'font_family': 'Helvetica', 'font_weight': 'bold'}
     proc_font_info = {'font_size': 7, 'font_family': 'Helvetica'}
 
-    def __init__(
-            self, account=None, creditor=None, final_creditor=None, amount=None,
-            currency='CHF', due_date=None, debtor=None, ref_number=None, extra_infos='',
-            alt_procs=(), language='en', top_line=True, payment_line=True):
+    def __init__(self, account=None, creditor=None, final_creditor=None, amount
+        =None, currency='CHF', due_date=None, debtor=None, ref_number=None,
+        extra_infos='', alt_procs=(), language='en', top_line=True,
+        payment_line=True):
         """
         Arguments
         ---------
@@ -228,115 +228,92 @@ class QRBill:
         payment_line: bool
             print a vertical line between the receipt and the bill itself
         """
-        # Account (IBAN) validation
-        if not account:
-            raise ValueError("The account parameter is mandatory")
-        if not iban.is_valid(account):
-            raise ValueError("Sorry, the IBAN is not valid")
-        self.account = iban.validate(account)
-        if self.account[:2] not in IBAN_ALLOWED_COUNTRIES:
-            raise ValueError("IBAN must start with: %s" % ", ".join(IBAN_ALLOWED_COUNTRIES))
-        iban_iid = int(self.account[4:9])
-        if QR_IID["start"] <= iban_iid <= QR_IID["end"]:
-            self.account_is_qriban = True
-        else:
-            self.account_is_qriban = False
-
-        if amount is not None:
-            if isinstance(amount, Decimal):
-                amount = str(amount)
-            elif not isinstance(amount, str):
-                raise ValueError("Amount can only be specified as str or Decimal.")
-            # remove commonly used thousands separators
-            amount = amount.replace("'", "").strip()
-            # people often don't add .00 for amounts without cents/rappen
-            if "." not in amount:
-                amount = amount + ".00"
-            # support lazy people who write 12.1 instead of 12.10
-            if amount[-2] == '.':
-                amount = amount + '0'
-            # strip leading zeros
-            amount = amount.lstrip("0")
-            # some people tend to strip the leading zero on amounts below 1 CHF/EUR
-            # and with removing leading zeros, we would have removed the zero before
-            # the decimal delimiter anyway
-            if amount[0] == ".":
-                amount = "0" + amount
-            m = re.match(AMOUNT_REGEX, amount)
-            if not m:
-                raise ValueError(
-                    "If provided, the amount must match the pattern '###.##'"
-                    " and cannot be larger than 999'999'999.99"
-                )
-        self.amount = amount
-        if currency not in self.allowed_currencies:
-            raise ValueError("Currency can only contain: %s" % ", ".join(self.allowed_currencies))
-        self.currency = currency
-        if due_date:
-            m = re.match(DATE_REGEX, due_date)
-            if not m:
-                raise ValueError("The date must match the pattern 'YYYY-MM-DD'")
-            due_date = date(*[int(g)for g in m.groups()])
-        self.due_date = due_date
+        # Validate account (IBAN)
+        if account:
+            account = account.replace(' ', '').upper()
+            if not iban.is_valid(account):
+                raise ValueError("The IBAN is not valid")
+            if account[:2] not in IBAN_ALLOWED_COUNTRIES:
+                raise ValueError("IBAN must start with CH or LI")
+        self.account = account
+    
+        # Validate creditor
         if not creditor:
-            raise ValueError("Creditor information is mandatory")
-        try:
-            self.creditor = Address.create(**creditor)
-        except ValueError as err:
-            raise ValueError("The creditor address is invalid: %s" % err)
-        if final_creditor is not None:
-            # The standard says ultimate creditor is reserved for future use.
-            # The online validator does not properly validate QR-codes where
-            # this is set, saying it must not (yet) be used.
-            raise ValueError("final creditor is reserved for future use, must not be used")
-        else:
-            self.final_creditor = final_creditor
-        if debtor is not None:
-            try:
-                self.debtor = Address.create(**debtor)
-            except ValueError as err:
-                raise ValueError("The debtor address is invalid: %s" % err)
-        else:
-            self.debtor = debtor
-
-        if not ref_number:
-            self.ref_type = 'NON'
-            self.ref_number = None
-        elif ref_number.strip()[:2].upper() == "RF":
-            if iso11649.is_valid(ref_number):
+            raise ValueError("Creditor is mandatory")
+        self.creditor = creditor
+    
+        # Final creditor (optional)
+        self.final_creditor = final_creditor
+    
+        # Validate currency
+        if currency not in self.allowed_currencies:
+            raise ValueError(f"Currency must be one of {self.allowed_currencies}")
+        self.currency = currency
+    
+        # Validate amount
+        if amount is not None:
+            if not re.match(AMOUNT_REGEX, str(amount)):
+                raise ValueError("Amount must match the pattern ####.## (max 9 digits before decimal)")
+            amount_decimal = Decimal(str(amount))
+            if amount_decimal <= 0:
+                raise ValueError("Amount must be positive")
+            if amount_decimal > Decimal('999999999.99'):
+                raise ValueError("Amount is too large")
+        self.amount = amount
+    
+        # Validate and parse due date
+        if due_date:
+            if isinstance(due_date, str):
+                match = re.match(DATE_REGEX, due_date)
+                if not match:
+                    raise ValueError("Due date must be in YYYY-MM-DD format")
+                year, month, day = map(int, match.groups())
+                try:
+                    due_date = date(year, month, day)
+                except ValueError:
+                    raise ValueError("Invalid date")
+            elif not isinstance(due_date, date):
+                raise ValueError("Due date must be a date object or YYYY-MM-DD string")
+        self.due_date = due_date
+    
+        # Debtor (optional)
+        self.debtor = debtor
+    
+        # Validate and determine reference type
+        self.ref_number = ref_number
+        if ref_number:
+            ref_number = ref_number.replace(' ', '')
+            # Check if it's a QR reference
+            if esr.is_valid(ref_number):
+                self.ref_type = 'QRR'
+            # Check if it's a creditor reference (ISO 11649)
+            elif iso11649.is_valid(ref_number):
                 self.ref_type = 'SCOR'
-                self.ref_number = iso11649.validate(ref_number)
             else:
-                raise ValueError("The reference number is invalid")
-        elif esr.is_valid(ref_number):
-            self.ref_type = 'QRR'
-            self.ref_number = esr.format(ref_number).replace(" ", "")
+                raise ValueError("Invalid reference number")
+        
+            # For QR references, validate QR-IBAN
+            if self.ref_type == 'QRR' and account:
+                iid = int(account[4:9])
+                if not (QR_IID["start"] <= iid <= QR_IID["end"]):
+                    raise ValueError("QR reference requires QR-IBAN")
         else:
-            raise ValueError("The reference number is invalid")
-
-        # A QRR reference number must only be used with a QR-IBAN and
-        # with a QR-IBAN, a QRR reference number must be used
-        if self.account_is_qriban:
-            if self.ref_type != 'QRR':
-                raise ValueError("A QR-IBAN requires a QRR reference number")
-        else:
-            if self.ref_type == 'QRR':
-                raise ValueError("A QRR reference number is only allowed for a QR-IBAN")
-
-        if extra_infos and len(extra_infos) > 140:
-            raise ValueError("Additional information cannot contain more than 140 characters")
-        self.extra_infos = extra_infos
-
+            self.ref_type = 'NON'
+    
+        # Extra information
+        self.extra_infos = extra_infos or ''
+    
+        # Alternative procedures (max 2)
         if len(alt_procs) > 2:
-            raise ValueError("Only two lines allowed in alternative procedure parameters")
-        if any(len(el) > 100 for el in alt_procs):
-            raise ValueError("An alternative procedure line cannot be longer than 100 characters")
+            raise ValueError("Maximum 2 alternative procedures allowed")
         self.alt_procs = list(alt_procs)
-
-        # Meta-information
+    
+        # Language validation
         if language not in ['en', 'de', 'fr', 'it']:
-            raise ValueError("Language should be 'en', 'de', 'fr', or 'it'")
+            raise ValueError("Language must be one of: en, de, fr, it")
         self.language = language
+    
+        # Line options
         self.top_line = top_line
         self.payment_line = payment_line
 
