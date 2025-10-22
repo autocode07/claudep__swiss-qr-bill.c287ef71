@@ -143,28 +143,6 @@ class StructuredAddress(Address):
     """
     combined = False
 
-    def __init__(self, *, name=None, street=None, house_num=None, pcode=None, city=None, country=None):
-        self.name = (name or '').strip()
-        if not (1 <= len(self.name) <= 70):
-            raise ValueError("An address name should have between 1 and 70 characters.")
-        self.street = (street or '').strip()
-        if len(self.street) > 70:
-            raise ValueError("A street cannot have more than 70 characters.")
-        self.house_num = (house_num or '').strip()
-        if len(self.house_num) > 16:
-            raise ValueError("A house number cannot have more than 16 characters.")
-        self.pcode = (pcode or '').strip()
-        if not self.pcode:
-            raise ValueError("Postal code is mandatory")
-        elif len(self.pcode) > 16:
-            raise ValueError("A postal code cannot have more than 16 characters.")
-        self.city = (city or '').strip()
-        if not self.city:
-            raise ValueError("City is mandatory")
-        elif len(self.city) > 35:
-            raise ValueError("A city cannot have more than 35 characters.")
-        self.country = self.parse_country(country)
-
     def data_list(self):
         """Return address values as a list, appropriate for qr generation."""
         # 'S': structured address
