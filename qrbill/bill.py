@@ -418,25 +418,32 @@ class QRBill:
         mode.
         """
         if full_page:
-            dwg = svgwrite.Drawing(
-                size=A4,
-                viewBox=('0 0 %f %f' % (mm(A4[0]), mm(A4[1]))),
-            )
+            size = A4
         else:
-            dwg = svgwrite.Drawing(
-                size=(A4[0], BILL_HEIGHT),  # A4 width, A6 height.
-                viewBox=('0 0 %f %f' % (mm(A4[0]), mm(BILL_HEIGHT))),
-            )
-        dwg.add(dwg.rect(insert=(0, 0), size=('100%', '100%'), fill='white'))  # Force white background
-
+            size = (add_mm(RECEIPT_WIDTH, PAYMENT_WIDTH), BILL_HEIGHT)
+    
+        dwg = svgwrite.Drawing(size=size)
+    
+        # Draw the bill
         bill_group = self.draw_bill(dwg)
+    
+        # Transform to full page if requested
         if full_page:
             self.transform_to_full_page(dwg, bill_group)
-
-        if isinstance(file_out, (str, Path)):
-            dwg.saveas(file_out)
-        else:
+    
+        # Handle different output types
+        if hasattr(file_out, 'write'):
+            # file_out is a file-like object
             dwg.write(file_out)
+        else:
+            # file_out is a string or Path
+            if isinstance(file_out, str):
+                file_path = Path(file_out)
+            else:
+                file_path = file_out
+        
+            with open(file_path, 'w', encoding='utf-8') as f:
+                dwg.write(f)
 
     def transform_to_full_page(self, dwg, bill):
         """Renders to a A4 page, adding bill in a group element.
