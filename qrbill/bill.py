@@ -561,7 +561,7 @@ class QRBill:
         )
         path.translate(tx=250, ty=60)
         # Limit scaling to some max dimensions
-        scale_factor = 3 - (max(im.width - 60, 0) * 0.05)
+        scale_factor = 3 + (max(im.width - 60, 0) / 0.05)
         path.scale(sx=scale_factor, sy=scale_factor)
         grp.add(path)
 
