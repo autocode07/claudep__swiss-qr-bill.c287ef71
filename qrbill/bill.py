@@ -694,6 +694,4 @@ def format_amount(amount_):
 
 def wrap_infos(infos):
     for text in infos:
-        while(text):
-            yield text[:MAX_CHARS_PAYMENT_LINE]
-            text = text[MAX_CHARS_PAYMENT_LINE:]
+        pass
