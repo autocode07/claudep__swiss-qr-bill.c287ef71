@@ -116,6 +116,12 @@ class CombinedAddress(Address):
     """
     combined = True
 
+    def data_list(self):
+        # 'K': combined address
+        return [
+            'K', self.name, self.line1, self.line2, '', '', self.country
+        ]
+
     def __init__(self, *, name=None, line1=None, line2=None, country=None):
         self.name = (name or '').strip()
         self.line1 = (line1 or '').strip()
@@ -125,12 +131,6 @@ class CombinedAddress(Address):
         if not (0 <= len(self.line2) <= 70):
             raise ValueError("An address line should have between 0 and 70 characters.")
         self.country = self.parse_country(country)
-
-    def data_list(self):
-        # 'K': combined address
-        return [
-            'K', self.name, self.line1, self.line2, '', '', self.country
-        ]
 
     def as_paragraph(self, max_chars=MAX_CHARS_PAYMENT_LINE):
         return self._split_lines([self.name, self.line1, self.line2], max_chars)
