@@ -109,7 +109,7 @@ class Address:
                     yield line2
 
 
-class CombinedAddress(Address):
+class CombinedAddress():
     """
     Combined address
     (name, line1, line2, country)
