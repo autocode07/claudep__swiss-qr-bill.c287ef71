@@ -561,11 +561,11 @@ class QRBill:
         )
         path.translate(tx=250, ty=60)
         # Limit scaling to some max dimensions
-        scale_factor = 3 - (max(im.width - 60, 0) * 0.05)
+        scale_factor = 3 - (0.05 * max(im.width - 60, 0))
         path.scale(sx=scale_factor, sy=scale_factor)
         grp.add(path)
 
-        self.draw_swiss_cross(dwg, grp, im.width * scale_factor)
+        self.draw_swiss_cross(dwg, grp, scale_factor * im.width)
 
         grp.add(dwg.text(self.label("Currency"), (payment_left, mm(80)), **self.head_font_info))
         grp.add(dwg.text(self.label("Amount"), (add_mm(payment_left, mm(12)), mm(80)), **self.head_font_info))
