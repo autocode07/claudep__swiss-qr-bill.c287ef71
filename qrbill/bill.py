@@ -63,16 +63,16 @@ class Address:
     @classmethod
     def create(cls, **kwargs):
         if kwargs.get('line1') or kwargs.get('line2'):
+            kwargs.pop('line1', None)
+            kwargs.pop('line2', None)
+            return StructuredAddress(**kwargs)
+        else:
             for arg_name in ('street', 'house_num', 'pcode', 'city'):
                 if kwargs.pop(arg_name, False):
                     raise ValueError("When providing line1 or line2, you cannot provide %s" % arg_name)
             if not kwargs.get('line2'):
                 raise ValueError("line2 is mandatory for combined address type.")
             return CombinedAddress(**kwargs)
-        else:
-            kwargs.pop('line1', None)
-            kwargs.pop('line2', None)
-            return StructuredAddress(**kwargs)
 
     @staticmethod
     def parse_country(country):
